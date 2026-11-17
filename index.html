@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A personal Robarts Library check-in calendar.">
+  <title>did u go to robarts today?</title>
+  <style>
+    :root { --ink:#172019; --paper:#f7f0df; --yellow:#ffd84d; --green:#35b86b; --orange:#ff785a; --blue:#78b7ff; --shadow:5px 5px 0 var(--ink); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); background:radial-gradient(circle at 10% 10%,rgba(255,255,255,.72) 0 2px,transparent 3px) 0 0/24px 24px,var(--paper); font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .page { width:min(900px,calc(100% - 32px)); margin:0 auto; padding:32px 0 48px; }
+    header { display:grid; grid-template-columns:1.25fr .75fr; gap:28px; align-items:end; margin-bottom:32px; }
+    .eyebrow { display:inline-block; margin:0 0 14px; padding:7px 10px; border:2px solid var(--ink); background:var(--blue); box-shadow:3px 3px 0 var(--ink); font-weight:700; font-size:.78rem; text-transform:uppercase; }
+    h1 { max-width:650px; margin:0; font-size:clamp(2.6rem,7vw,5.25rem); font-weight:800; line-height:.98; letter-spacing:-.045em; }
+    .intro { margin:0; padding:18px; border:3px solid var(--ink); background:#fff; box-shadow:var(--shadow); font-size:.9rem; line-height:1.55; transform:rotate(1deg); }
+    .intro strong { background:var(--yellow); }
+    .check-in { position:relative; overflow:hidden; margin-bottom:38px; padding:28px; border:3px solid var(--ink); background:var(--yellow); box-shadow:8px 8px 0 var(--ink); text-align:center; }
+    .check-in>p:first-child { margin:0 0 18px; font-weight:900; text-transform:uppercase; }
+    .primary-button { width:min(100%,680px); padding:22px 18px; border:3px solid var(--ink); border-radius:0; color:#fff; background:var(--ink); box-shadow:6px 6px 0 var(--orange); font:800 clamp(1.1rem,3vw,1.55rem) Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:.01em; cursor:pointer; transition:transform .12s,box-shadow .12s; }
+    .primary-button:hover { transform:translate(-2px,-2px); box-shadow:9px 9px 0 var(--orange); }
+    .primary-button:active { transform:translate(5px,5px); box-shadow:1px 1px 0 var(--orange); }
+    .primary-button:focus-visible { outline:4px solid #fff; outline-offset:-8px; }
+    .primary-button:disabled { background:var(--green); cursor:default; }
+    #status { min-height:24px; margin:20px 0 0; font-weight:900; text-transform:uppercase; }
+    .calendar-card { border:3px solid var(--ink); background:#fff; box-shadow:8px 8px 0 var(--ink); padding:22px; }
+    .calendar-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; padding-bottom:16px; border-bottom:3px solid var(--ink); }
+    .month-copy { min-width:0; }
+    h2 { margin:0; font-size:clamp(1.7rem,5vw,2.6rem); font-weight:800; letter-spacing:-.025em; }
+    #monthMood { margin:7px 0 0; color:#655c50; font-size:.9rem; font-weight:700; }
+    .month-buttons { display:flex; gap:8px; }
+    .month-button { width:44px; height:40px; border:2px solid var(--ink); background:var(--blue); box-shadow:3px 3px 0 var(--ink); color:var(--ink); font:800 1.25rem/1 sans-serif; cursor:pointer; }
+    .month-button:active { transform:translate(3px,3px); box-shadow:none; }
+    .month-button:focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+    .weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+    .weekdays { margin:18px 0 8px; text-align:center; font-size:.72rem; font-weight:900; text-transform:uppercase; }
+    .day { position:relative; min-height:82px; padding:9px; border:2px solid var(--ink); background:var(--paper); color:var(--ink); font-family:inherit; font-size:1rem; font-weight:700; line-height:1.2; text-align:left; cursor:pointer; }
+    .day.empty { border-color:transparent; background:transparent; cursor:default; }
+    .day.today { outline:4px solid var(--yellow); outline-offset:-6px; }
+    .day.checked { background:#c8f3d7; }
+    .day.reading { background:#ebe0ff; border-bottom-color:#8d63cf; border-bottom-width:6px; }
+    .day.break { background:#dcecff; border-bottom-color:#5b91d1; border-bottom-width:6px; }
+    .day.holiday { background:#ffe3d7; border-bottom-color:#e26a43; border-bottom-width:6px; }
+    .day.summer { background:#fff2b8; border-bottom-color:#e5b92f; border-bottom-width:6px; }
+    .day.checked { background:#c8f3d7; }
+    .day:not(:disabled):hover { background:#fff5bd; }
+    .day:focus-visible { outline:4px solid var(--blue); outline-offset:-5px; }
+    .day:disabled { color:#918f87; cursor:not-allowed; opacity:.62; }
+    .checkmark { position:absolute; right:8px; bottom:5px; color:#138341; font:800 2rem/1 sans-serif; }
+    .event-label { display:block; max-width:78%; margin-top:8px; font-size:.57rem; font-weight:800; line-height:1.15; text-transform:uppercase; }
+    .calendar-note { display:flex; justify-content:space-between; gap:16px; margin:16px 0 0; font-size:.75rem; font-weight:900; text-transform:uppercase; }
+    .legend { display:flex; flex-wrap:wrap; gap:8px 14px; margin:16px 0 0; padding:12px 0 0; border-top:2px dashed #aaa; font-size:.7rem; font-weight:700; }
+    .legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:5px; border:1px solid var(--ink); vertical-align:-1px; }
+    .legend .reading-key::before { background:#ebe0ff; }
+    .legend .break-key::before { background:#dcecff; }
+    .legend .holiday-key::before { background:#ffe3d7; }
+    .legend .summer-key::before { background:#fff2b8; }
+    footer { margin-top:36px; padding-top:14px; border-top:2px dashed var(--ink); font-size:.72rem; text-align:center; text-transform:uppercase; }
+    .confetti { position:fixed; z-index:10; top:-20px; width:10px; height:18px; pointer-events:none; animation:fall 2.4s linear forwards; }
+    @keyframes fall { to { transform:translateY(110vh) rotate(800deg); opacity:.9; } }
+    @media(max-width:680px) { header{grid-template-columns:1fr;align-items:start}.intro{transform:none}.day{min-height:62px;padding:6px;font-size:.8rem}.checkmark{right:5px;bottom:4px;font-size:1.5rem} }
+    @media(max-width:480px) { .page{width:min(100% - 20px,900px);padding-top:22px}.check-in,.calendar-card{padding:18px 12px}.calendar-heading{align-items:flex-start;flex-direction:column}.calendar-note{flex-direction:column}.weekdays,.calendar-grid{gap:4px}.weekdays{font-size:.6rem}.day{min-height:50px;border-width:1.5px} }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition:none!important} }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <p class="eyebrow">daily academic side quest</p>
+        <h1>Time for Robarts?</h1>
+      </div>
+      <p class="intro">Touch grass later. Press the button when you reach Robarts and your calendar will <strong>remember the grind</strong>.</p>
+    </header>
+
+    <section class="check-in" aria-labelledby="check-in-title">
+      <p id="check-in-title">Lock in, find a seat, pretend the Wi-Fi is fine.</p>
+      <button id="checkInButton" class="primary-button" type="button">I WENT TO ROBARTS</button>
+      <p id="status" aria-live="polite">Today is still suspiciously unchecked.</p>
+    </section>
+
+    <section class="calendar-card" aria-labelledby="monthTitle">
+      <div class="calendar-heading">
+        <div class="month-copy">
+          <h2 id="monthTitle"></h2>
+          <p id="monthMood"></p>
+        </div>
+        <div class="month-buttons" aria-label="Change month">
+          <button class="month-button" id="previousMonth" type="button" aria-label="Previous month">←</button>
+          <button class="month-button" id="nextMonth" type="button" aria-label="Next month">→</button>
+        </div>
+      </div>
+      <div class="weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div id="calendar" class="calendar-grid"></div>
+      <div class="legend" aria-label="Calendar legend">
+        <span class="reading-key">Reading week</span>
+        <span class="break-key">Winter break</span>
+        <span class="holiday-key">University holiday</span>
+        <span class="summer-key">Summer mode</span>
+      </div>
+      <p class="calendar-note"><span>Click any past day to check or uncheck it</span><span id="visitCount">0 total visits</span></p>
+    </section>
+
+    <footer>Saved automatically in this browser at this exact web address. No accounts. No fake friends. No academic surveillance.</footer>
+  </main>
+
+  <script>
+    // Check-ins are saved as simple date strings, like "2026-10-07".
+    const storageKey = "robarts-check-ins";
+    const historySeedKey = "robarts-history-seed-v1";
+    const firstEditableDate = "2026-09-10";
+    const savedDates = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+    // Dates with frequent activity visible in your recent history, using Sep 10 as the cutoff.
+    const frequentActivityDates = ["2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07"];
+    if (!localStorage.getItem(historySeedKey)) {
+      frequentActivityDates.forEach(function (date) {
+        if (!savedDates.includes(date)) savedDates.push(date);
+      });
+      savedDates.sort();
+      localStorage.setItem(storageKey, JSON.stringify(savedDates));
+      localStorage.setItem(historySeedKey, "done");
+    }
+    const button = document.querySelector("#checkInButton");
+    const status = document.querySelector("#status");
+    const monthTitle = document.querySelector("#monthTitle");
+    const monthMood = document.querySelector("#monthMood");
+    const calendar = document.querySelector("#calendar");
+    const visitCount = document.querySelector("#visitCount");
+    const today = new Date();
+    let shownYear = today.getFullYear();
+    let shownMonth = today.getMonth();
+
+    const celebrations = ["CERTIFIED GRINDER 📚","ACADEMIC WEAPON DETECTED 🧠","THE TURNSTILES APPLAUD 👏","SCHOLAR MODE: ACTIVATED ⚡"];
+    const monthMoods = [
+      "new year, same unread syllabus ❄️",
+      "reading week: sleep now, panic later 💤",
+      "the academic boss battle begins 🌪️",
+      "finals. send help. 🫠",
+      "summer mode loading... ☀️",
+      "library AC appreciation month 🧊",
+      "quiet grind, loud iced coffee 🧋",
+      "pretending September is not real 🫣",
+      "walk into the hell... 😈",
+      "term tests coming 🔥",
+      "assignment avalanche 📚",
+      "final boss season 🎄"
+    ];
+
+    function dateKey(year, month, day) {
+      return year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+    }
+
+    function todayKey() { return dateKey(today.getFullYear(), today.getMonth(), today.getDate()); }
+    function randomItem(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    // Academic dates follow the U of T 2026-27 calendar. Summer mode is seasonal.
+    function academicEvent(key) {
+      const holidays = {
+        "2026-09-07":"Labour Day",
+        "2026-10-12":"Thanksgiving",
+        "2027-02-15":"Family Day",
+        "2027-03-26":"Good Friday",
+        "2027-05-24":"Victoria Day",
+        "2027-07-01":"Canada Day",
+        "2027-08-02":"Civic Holiday"
+      };
+
+      if (key >= "2026-10-26" && key <= "2026-10-30") return { type:"reading", label:"Fall reading week" };
+      if (key >= "2026-12-24" && key <= "2027-01-05") return { type:"break", label:"Winter break" };
+      if (key >= "2027-02-15" && key <= "2027-02-19") return { type:"reading", label:key === "2027-02-15" ? "Reading week + Family Day" : "Winter reading week" };
+      if (holidays[key]) return { type:"holiday", label:holidays[key] };
+      if (key >= "2027-06-01" && key <= "2027-08-31") return { type:"summer", label:"Summer mode" };
+      return null;
+    }
+
+    function drawCalendar() {
+      calendar.innerHTML = "";
+      const firstWeekday = new Date(shownYear, shownMonth, 1).getDay();
+      const daysInMonth = new Date(shownYear, shownMonth + 1, 0).getDate();
+      monthTitle.textContent = new Date(shownYear, shownMonth).toLocaleDateString([], { month:"long", year:"numeric" });
+      monthMood.textContent = monthMoods[shownMonth];
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const blank = document.createElement("span");
+        blank.className = "day empty";
+        blank.setAttribute("aria-hidden", "true");
+        calendar.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = dateKey(shownYear, shownMonth, day);
+        const checked = savedDates.includes(key);
+        const event = academicEvent(key);
+        const locked = key < firstEditableDate || key > todayKey();
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "day" + (event ? " " + event.type : "") + (checked ? " checked" : "") + (key === todayKey() ? " today" : "");
+        cell.disabled = locked;
+        cell.setAttribute("aria-pressed", String(checked));
+        cell.setAttribute("aria-label", key + (event ? ", " + event.label : "") + (checked ? ", checked in" : ", not checked in") + (locked ? ", unavailable" : ", click to change"));
+        cell.innerHTML = "<span>" + day + "</span>" + (event ? '<span class="event-label">' + event.label + "</span>" : "") + (checked ? '<span class="checkmark" aria-hidden="true">✓</span>' : "");
+        cell.addEventListener("click", function () { toggleDate(key); });
+        calendar.appendChild(cell);
+      }
+
+      visitCount.textContent = savedDates.length + (savedDates.length === 1 ? " total visit" : " total visits");
+    }
+
+    function updateButton() {
+      if (savedDates.includes(todayKey())) {
+        button.textContent = "TODAY IS CHECKED ✓";
+        button.disabled = true;
+        status.textContent = "Robarts receipt already acquired.";
+      } else {
+        button.textContent = "I WENT TO ROBARTS";
+        button.disabled = false;
+        status.textContent = "Today is still suspiciously unchecked.";
+      }
+    }
+
+    function saveDates() {
+      savedDates.sort();
+      localStorage.setItem(storageKey, JSON.stringify(savedDates));
+    }
+
+    function toggleDate(key) {
+      const index = savedDates.indexOf(key);
+      if (index === -1) savedDates.push(key);
+      else savedDates.splice(index, 1);
+      saveDates();
+      drawCalendar();
+      updateButton();
+    }
+
+    function throwConfetti() {
+      const colors = ["#ffd84d","#35b86b","#ff785a","#78b7ff","#ffffff"];
+      for (let i = 0; i < 70; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = randomItem(colors);
+        piece.style.animationDelay = Math.random() * .6 + "s";
+        document.body.appendChild(piece);
+        setTimeout(function () { piece.remove(); }, 3000);
+      }
+    }
+
+    function checkIn() {
+      savedDates.push(todayKey());
+      saveDates();
+      shownYear = today.getFullYear();
+      shownMonth = today.getMonth();
+      button.textContent = "TODAY IS CHECKED ✓";
+      button.disabled = true;
+      status.textContent = randomItem(celebrations);
+      drawCalendar();
+      throwConfetti();
+    }
+
+    document.querySelector("#previousMonth").addEventListener("click", function () {
+      shownMonth--;
+      if (shownMonth < 0) { shownMonth = 11; shownYear--; }
+      drawCalendar();
+    });
+
+    document.querySelector("#nextMonth").addEventListener("click", function () {
+      shownMonth++;
+      if (shownMonth > 11) { shownMonth = 0; shownYear++; }
+      drawCalendar();
+    });
+
+    button.addEventListener("click", checkIn);
+
+    // Keep another open tab in sync when it changes the saved calendar.
+    window.addEventListener("storage", function (event) {
+      if (event.key === storageKey) {
+        const latestDates = JSON.parse(event.newValue || "[]");
+        savedDates.length = 0;
+        latestDates.forEach(function (date) { savedDates.push(date); });
+        drawCalendar();
+        updateButton();
+      }
+    });
+
+    drawCalendar();
+    updateButton();
+  </script>
+</body>
+</html>
