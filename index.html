@@ -32,7 +32,7 @@
     .month-button { width:44px; height:40px; border:2px solid var(--ink); background:var(--blue); box-shadow:3px 3px 0 var(--ink); color:var(--ink); font:800 1.25rem/1 sans-serif; cursor:pointer; }
     .month-button:active { transform:translate(3px,3px); box-shadow:none; }
     .month-button:focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
-    .weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+    .weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
     .weekdays { margin:18px 0 8px; text-align:center; font-size:.72rem; font-weight:900; text-transform:uppercase; }
     .day { position:relative; min-height:82px; padding:9px; border:2px solid var(--ink); background:var(--paper); color:var(--ink); font-family:inherit; font-size:1rem; font-weight:700; line-height:1.2; text-align:left; cursor:pointer; }
     .day.empty { border-color:transparent; background:transparent; cursor:default; }
@@ -47,7 +47,7 @@
     .day:focus-visible { outline:4px solid var(--blue); outline-offset:-5px; }
     .day:disabled { color:#918f87; cursor:not-allowed; opacity:.62; }
     .checkmark { position:absolute; right:8px; bottom:5px; color:#138341; font:800 2rem/1 sans-serif; }
-    .event-label { display:block; max-width:78%; margin-top:8px; font-size:.57rem; font-weight:800; line-height:1.15; text-transform:uppercase; }
+    .event-label { overflow-wrap:anywhere; display:block; max-width:78%; margin-top:8px; font-size:.57rem; font-weight:800; line-height:1.15; text-transform:uppercase; }
     .calendar-note { display:flex; justify-content:space-between; gap:16px; margin:16px 0 0; font-size:.75rem; font-weight:900; text-transform:uppercase; }
     .legend { display:flex; flex-wrap:wrap; gap:8px 14px; margin:16px 0 0; padding:12px 0 0; border-top:2px dashed #aaa; font-size:.7rem; font-weight:700; }
     .legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:5px; border:1px solid var(--ink); vertical-align:-1px; }
@@ -58,6 +58,10 @@
     footer { margin-top:36px; padding-top:14px; border-top:2px dashed var(--ink); font-size:.72rem; text-align:center; text-transform:uppercase; }
     .confetti { position:fixed; z-index:10; top:-20px; width:10px; height:18px; pointer-events:none; animation:fall 2.4s linear forwards; }
     @keyframes fall { to { transform:translateY(110vh) rotate(800deg); opacity:.9; } }
+    @media(max-width:800px) {
+      .event-label { display:none; }
+      .day { display:flex; align-items:flex-start; justify-content:flex-start; }
+    }
     @media(max-width:680px) { header{grid-template-columns:1fr;align-items:start}.intro{transform:none}.day{min-height:62px;padding:6px;font-size:.8rem}.checkmark{right:5px;bottom:4px;font-size:1.5rem} }
     @media(max-width:480px) { .page{width:min(100% - 20px,900px);padding-top:22px}.check-in,.calendar-card{padding:18px 12px}.calendar-heading{align-items:flex-start;flex-direction:column}.calendar-note{flex-direction:column}.weekdays,.calendar-grid{gap:4px}.weekdays{font-size:.6rem}.day{min-height:50px;border-width:1.5px} }
     @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation-duration:.01ms!important;transition:none!important} }
@@ -107,20 +111,9 @@
   <script>
     // Check-ins are saved as simple date strings, like "2026-10-07".
     const storageKey = "robarts-check-ins";
-    const historySeedKey = "robarts-history-seed-v1";
     const firstEditableDate = "2026-09-10";
     const savedDates = JSON.parse(localStorage.getItem(storageKey) || "[]");
 
-    // Dates with frequent activity visible in your recent history, using Sep 10 as the cutoff.
-    const frequentActivityDates = ["2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07"];
-    if (!localStorage.getItem(historySeedKey)) {
-      frequentActivityDates.forEach(function (date) {
-        if (!savedDates.includes(date)) savedDates.push(date);
-      });
-      savedDates.sort();
-      localStorage.setItem(storageKey, JSON.stringify(savedDates));
-      localStorage.setItem(historySeedKey, "done");
-    }
     const button = document.querySelector("#checkInButton");
     const status = document.querySelector("#status");
     const monthTitle = document.querySelector("#monthTitle");
